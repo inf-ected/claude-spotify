@@ -20,7 +20,7 @@ You need:
 
 - **Claude Code** on your own computer (Linux, macOS, or Windows with WSL). The claude.ai web chat won't work, because logging in uses a browser on your machine.
 - **Python 3.9 or newer.** Check with `python3 --version`. No extra packages are needed.
-- **A Spotify account.** Free or Premium.
+- **Spotify Premium.** Spotify lets only Premium accounts create developer apps and use the Web API, so a Free account won't work.
 
 ### Step 1. Install the plugin
 
@@ -110,6 +110,8 @@ Since late 2024, Spotify no longer gives new apps audio features (tempo, energy 
 ## По-русски
 
 Плагин для Claude Code: разложить «Любимые треки» по жанровым плейлистам (копиями, сами «Любимые» не меняются), собрать плейлист по описанию, найти дубли и мёртвые треки. Перед любым изменением Claude показывает план и ждёт твоего «ок».
+
+**Нужно:** Claude Code на своём компьютере, Python 3.9+ и **Spotify Premium** (с бесплатным аккаунтом Spotify не даёт создать приложение и пользоваться API).
 
 **Установка:**
 

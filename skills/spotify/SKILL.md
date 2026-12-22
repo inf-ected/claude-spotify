@@ -12,7 +12,7 @@ Script: `scripts/spotify.py` next to this file. After setup it is on PATH as `sp
 
 If `spotify me` fails with "no config" or "not logged in", or `spotify` is not found:
 
-1. The user needs their own Spotify app (free, 5 min). Walk them through it:
+1. The user needs Spotify Premium (Spotify allows developer apps and Web API only for Premium) and their own Spotify app (5 min). Walk them through it:
    - https://developer.spotify.com/dashboard → log in with their Spotify account → **Create app**
    - Redirect URI: `http://127.0.0.1:8888/callback` (exactly; `localhost` is rejected) → **Add**
    - API: tick **Web API** → agree → **Save** → **Settings** → copy **Client ID**
