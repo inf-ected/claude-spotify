@@ -17,7 +17,7 @@ If `spotify me` fails with "no config" or "not logged in", or `spotify` is not f
    - Redirect URI: `http://127.0.0.1:8888/callback` (exactly; `localhost` is rejected) → **Add**
    - API: tick **Web API** → agree → **Save** → **Settings** → copy **Client ID**
    - They must NOT send the Client secret: PKCE does not need it. If they do, tell them to rotate it.
-2. Run `python3 <this skill dir>/scripts/spotify.py setup --client-id <ID>` in the background:
+2. Run `python3 <this skill dir>/scripts/spotify.py setup --client-id <ID>`, in the background if your tool can:
    it waits up to 5 min for the browser consent. Tell the user to click **Agree**.
 3. Check with `spotify me` and `spotify playlists`.
 

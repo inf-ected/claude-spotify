@@ -1,6 +1,6 @@
 # claude-spotify
 
-A [Claude Code](https://claude.com/claude-code) plugin that lets Claude work with your Spotify library. Ask in plain words:
+A [Claude Code](https://claude.com/claude-code) plugin that lets Claude work with your Spotify library. The same skill also works in [Cursor](https://cursor.com): see [Cursor](#cursor). Ask in plain words:
 
 - *"split my Liked Songs into playlists by genre"*: the playlists are made as copies, Liked Songs stays as it is;
 - *"sort my new likes"*: new tracks go into the genre playlists made before;
@@ -93,6 +93,24 @@ Ask Claude *"show my Spotify playlists"*, or run `spotify playlists` in a termin
 | Login page never opened | Copy the link that setup printed into your browser |
 | `login expired or revoked` | Spotify ends a login after 6 months. Run `spotify login` (or ask Claude) and click Agree |
 | `quota exceeded` or `stopped` in output | Spotify's request quota for your developer account has run out. Try again after the time shown, usually within a day |
+
+### Cursor
+
+The same skill works in [Cursor](https://cursor.com): Cursor loads skills from `~/.agents/skills/`.
+
+1. Get the repository and link the skill:
+   ```
+   git clone https://github.com/inf-ected/claude-spotify ~/claude-spotify
+   mkdir -p ~/.agents/skills && ln -s ~/claude-spotify/skills/spotify ~/.agents/skills/spotify
+   ```
+2. Create your Spotify app as in [Step 2](#step-2-create-your-own-spotify-app-free-about-5-minutes).
+3. Open a **new** agent chat in Cursor (local, not a cloud agent) and say *"set up Spotify, my Client ID is `<your Client ID>`"*. Then click **Agree** in the browser. If Cursor asks to run a terminal command, allow it.
+
+To check, ask the agent *"list your skills with paths"*: it should show `~/.agents/skills/spotify/SKILL.md`. To update, run `git -C ~/claude-spotify pull`. To remove, delete the link and the folder, then follow steps 2–3 of [Removing](#removing).
+
+Cloud agents in Cursor run on a remote machine, so they can't see this skill or log in to your Spotify.
+
+Your login and data are shared: if you set it up in Claude Code already, Cursor uses the same `~/.config/spotify-cli`.
 
 ---
 
@@ -205,6 +223,8 @@ Since late 2024, Spotify no longer gives new apps audio features (tempo, energy 
    **Client secret не нужен**, никому его не отправляй.
 3. Скажи Claude: «настрой Spotify, мой Client ID: …». Откроется браузер, нажми **Agree**.
 4. Проверь: «покажи мои плейлисты в Spotify».
+
+**Cursor:** навык работает и там. Выполни `git clone https://github.com/inf-ected/claude-spotify ~/claude-spotify && mkdir -p ~/.agents/skills && ln -s ~/claude-spotify/skills/spotify ~/.agents/skills/spotify`, открой новый локальный (не облачный) чат агента и дальше делай шаги 2–4. Вход и данные у Claude Code и Cursor общие.
 
 **Примеры запросов:**
 
