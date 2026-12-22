@@ -137,6 +137,12 @@ Claude drafts about 30 tracks (Parov Stelar, Caravan Palace, Caro Emerald, Diabl
 3. It drops DJ sets and long mixes by duration, and leaves out liquid tracks as too calm.
 4. It shows the list grouped by month, with sources. After your OK, it creates the playlist: 46 tracks, about 3 hours.
 
+### What's new from my artists
+
+> what came out this month from the artists I like? And what's new in the playlists I follow?
+
+Claude checks new releases by every artist in your Liked Songs and new tracks in playlists you follow, skipping old hits that curators re-added. For outside tips it uses a built-in list of sources per genre ([`references/sources.md`](skills/spotify/references/sources.md)): Beatport, UKF and label news for DnB, Bandcamp Daily and A Closer Listen for modern classical, Angry Metal Guy for metal, the Transglobal World Music Chart for folk, and more.
+
 ### A playlist from a brief
 
 > make a playlist: 90s guitar music, no pop, about two hours, for the road
@@ -202,6 +208,7 @@ Since late 2024, Spotify no longer gives new apps audio features (tempo, energy 
 - «досортируй новые лайки»;
 - «электросвинг получился тощим, предложи треки похожие по вайбу»;
 - «используй веб-поиск и собери плейлист драм-н-бейса: новинки и маст-треки за полгода, без унылых сетов, что-то кислотное и зажигательное»;
+- «что нового вышло за месяц у моих исполнителей и в плейлистах, на которые я подписан?»;
 - «собери плейлист: гитарное 90-х, без попсы, часа на два, в дорогу»;
 - «найди дубли и недоступные треки в моих плейлистах»;
 - «откати последнее изменение в плейлисте „Электросвинг“».

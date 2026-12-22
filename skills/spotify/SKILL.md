@@ -34,6 +34,8 @@ If `spotify me` fails with "no config" or "not logged in", or `spotify` is not f
 | `spotify search "<q>" [--type track\|artist\|album] [--limit N]` | catalog search (field filters work: `artist:X track:Y year:1995`) |
 | `spotify artists <id...>` | artist objects (genres are usually empty now, see below) |
 | `spotify genres <dumpfile> -o out.json` | MusicBrainz tags per artist; cached, ~1 s per new artist; run in background |
+| `spotify new-releases --since YYYY-MM-DD [--from liked\|<playlist>\|<dump>] [--appears-on] -o new.json` | releases since a date by every artist in the list; one request per artist, paced 1.5 s (about 8 min per 300 artists), cached per day, resumes after a stop; run in background. Spotify has banned this endpoint for ~24 h after fast bursts: if output has `stopped`, tell the user and continue later |
+| `spotify followed-new --since YYYY-MM-DD --released-since YYYY-MM-DD -o fol.json` | tracks recently added to playlists the user follows (curators re-add old hits, so keep `--released-since`) |
 | `spotify top tracks\|artists [--range short_term\|medium_term\|long_term]` | user's top |
 | `spotify create "<name>" [--description ..] [--public]` | new playlist (private by default) |
 | `spotify add <playlist> <uri...> [--file uris.txt]` | append, in the given order |
@@ -68,6 +70,8 @@ Mark the confidence; put unknowns in a "check" bucket instead of guessing silent
 **Split a big list by genre.** dump → genres (background) → classify → propose a grid of 6–15 playlists with counts (merge buckets under ~10 tracks, split ones over ~150) → user edits → create + add → verify. Record the grid (playlist ids and rules) in `~/.local/share/spotify-cli/grids/<source>.json` so new tracks can be sorted later.
 
 **Sort new likes.** Read the grid file, dump liked, take tracks not in any grid playlist, classify, show the plan, add.
+
+**Fresh playlist (new releases, "what's hot").** Read `references/sources.md` first. Run `new-releases` and `followed-new` (in the background) and web-search 2–4 genre sources from the table at the same time. Merge, resolve the external picks with `search`, keep only `release_date` in the window, drop sets/mixes longer than about 7 min, dedupe against the target playlist. Group the list by month, list sources as links, then confirm and create.
 
 **Playlist from a brief.** Ask only what is missing (length, era, vocals or not, languages, what to avoid). Draft a track list from your knowledge (+ the user's top/liked for taste), resolve each with `search` (`artist:"X" track:"Y"`), drop non-matches and report them, check total duration, show, then create.
 

@@ -146,6 +146,10 @@ def access_token():
 
 
 # ---------------- http ----------------
+class RateLimited(Exception):
+    pass
+
+
 def api(method, path, params=None, body=None, raw_errors=False):
     url = path if path.startswith("http") else API + path
     if params:
@@ -162,6 +166,11 @@ def api(method, path, params=None, body=None, raw_errors=False):
         except urllib.error.HTTPError as e:
             if e.code == 429:
                 wait = int(e.headers.get("Retry-After", "5"))
+                if wait > 120:  # dev-mode apps can get day-long bans per endpoint
+                    msg = f"rate limited on {path.split('?')[0]} for {wait // 3600}h{wait % 3600 // 60:02d}m"
+                    if raw_errors:
+                        raise RuntimeError("429 " + msg)
+                    raise RateLimited(msg)
                 print(f"rate limited, sleep {wait}s", file=sys.stderr)
                 time.sleep(wait + 1); continue
             if e.code >= 500 and attempt < 3:
@@ -424,6 +433,98 @@ def cmd_set(a):
     out({"id": p["id"], "name": p["name"], "public": p.get("public"), "url": p["external_urls"]["spotify"]})
 
 
+def artist_ids_from(src):
+    """Artist ids from 'liked', a playlist ref, or a dump/grid JSON file."""
+    if src not in ("liked", "saved") and Path(src).exists():
+        data = json.loads(Path(src).read_text())
+        if isinstance(data, list):
+            items = data
+        else:  # grid file: no ids stored, fall back to liked
+            items = fetch_items("liked")
+    else:
+        items = fetch_items(src)
+    ids = {}
+    for t in items:
+        for a in t.get("artists", []):
+            if a.get("id"):
+                ids.setdefault(a["id"], a["name"])
+    return ids
+
+
+def cmd_new_releases(a):
+    """Releases since --since by every artist found in --from (default: liked)."""
+    since = a.since
+    artists = artist_ids_from(a.source)
+    groups = "album,single" + (",appears_on" if a.appears_on else "")
+    cache_f = DATA_DIR / "artist_albums_cache.json"
+    cache = json.loads(cache_f.read_text()) if cache_f.exists() else {}
+    today = datetime.now().strftime("%Y-%m-%d")
+    res, stopped = [], None
+    for i, (aid, name) in enumerate(artists.items()):
+        if i and i % 50 == 0:
+            print(f"{i}/{len(artists)}", file=sys.stderr, flush=True)
+        key = f"{aid}|{groups}"
+        if cache.get(key, {}).get("day") == today:
+            albums = cache[key]["items"]
+        else:
+            try:
+                r = api("GET", f"/artists/{aid}/albums",
+                        {"include_groups": groups, "limit": 10, "market": "from_token"})
+            except RateLimited as e:
+                stopped = f"{e}; checked {i} of {len(artists)} artists, rerun later to continue"
+                break
+            albums = [{k: al.get(k) for k in ("id", "name", "album_type", "album_group", "release_date")}
+                      for al in r.get("items", [])]
+            cache[key] = {"day": today, "items": albums}
+            cache_f.parent.mkdir(parents=True, exist_ok=True)
+            cache_f.write_text(json.dumps(cache))
+            time.sleep(a.pace)
+        for al in albums:
+            if (al.get("release_date") or "") < since:
+                continue
+            tr = api("GET", f"/albums/{al['id']}/tracks", {"limit": 50, "market": "from_token"})
+            for t in tr.get("items", []):
+                if aid not in [x.get("id") for x in t.get("artists", [])] and al.get("album_group") != "appears_on":
+                    continue
+                res.append({"uri": t["uri"], "name": t["name"],
+                            "artists": [x["name"] for x in t.get("artists", [])],
+                            "album": al["name"], "album_type": al.get("album_type"),
+                            "release_date": al.get("release_date"),
+                            "duration_ms": t.get("duration_ms"), "via_artist": name})
+    seen, uniq = set(), []
+    for t in sorted(res, key=lambda t: t["release_date"], reverse=True):
+        if t["uri"] not in seen:
+            seen.add(t["uri"]); uniq.append(t)
+    if a.output:
+        Path(a.output).write_text(json.dumps(uniq, ensure_ascii=False, indent=2))
+        out({"artists": len(artists), "tracks": len(uniq), "file": a.output, "stopped": stopped})
+    else:
+        out({"tracks": uniq, "stopped": stopped})
+
+
+def cmd_followed_new(a):
+    """Tracks added since --since to playlists the user follows but does not own."""
+    me = api("GET", "/me")["id"]
+    res = []
+    for p in paged("/me/playlists"):
+        if not p or (p["owner"]["id"] == me and not a.include_mine):
+            continue
+        try:
+            items = fetch_items(p["id"])
+        except SystemExit:
+            print(f"skip {p['name']}: cannot read", file=sys.stderr); continue
+        for t in items:
+            if (t.get("added_at") or "") >= a.since and (t.get("release_date") or "") >= (a.released_since or ""):
+                t["playlist"] = p["name"]; t["playlist_id"] = p["id"]
+                res.append(t)
+    if a.output:
+        Path(a.output).write_text(json.dumps(res, ensure_ascii=False, indent=2))
+        out({"tracks": len(res), "file": a.output,
+             "by_playlist": dict(sorted(((n, sum(1 for t in res if t["playlist"] == n)) for n in {t["playlist"] for t in res}), key=lambda x: -x[1]))})
+    else:
+        out(res)
+
+
 def main():
     p = argparse.ArgumentParser(prog="spotify")
     s = p.add_subparsers(dest="cmd", required=True)
@@ -434,6 +535,8 @@ def main():
     x = s.add_parser("dump", help="ref: playlist id/url/uri or 'liked'"); x.add_argument("ref"); x.add_argument("-o", "--output"); x.set_defaults(f=cmd_dump)
     x = s.add_parser("backup"); x.add_argument("ref"); x.set_defaults(f=cmd_backup)
     x = s.add_parser("set", help="change visibility/name/description"); x.add_argument("playlist"); g = x.add_mutually_exclusive_group(); g.add_argument("--public", action="store_true"); g.add_argument("--private", action="store_true"); x.add_argument("--name"); x.add_argument("--description"); x.set_defaults(f=cmd_set)
+    x = s.add_parser("new-releases", help="new releases by artists you have (default: liked)"); x.add_argument("--since", required=True, help="YYYY-MM-DD"); x.add_argument("--from", dest="source", default="liked", help="liked, playlist ref, or dump file"); x.add_argument("--appears-on", action="store_true", help="also compilations/features"); x.add_argument("--pace", type=float, default=1.5, help="seconds between artist requests (Spotify bans fast callers for ~24h)"); x.add_argument("-o", "--output"); x.set_defaults(f=cmd_new_releases)
+    x = s.add_parser("followed-new", help="tracks recently added to playlists you follow"); x.add_argument("--since", required=True, help="YYYY-MM-DD"); x.add_argument("--include-mine", action="store_true"); x.add_argument("--released-since", help="also require release date >= this (curators often re-add old tracks)"); x.add_argument("-o", "--output"); x.set_defaults(f=cmd_followed_new)
     x = s.add_parser("restore", help="restore a playlist from a backup file"); x.add_argument("file"); x.set_defaults(f=cmd_restore)
     x = s.add_parser("search"); x.add_argument("query"); x.add_argument("--type", default="track", choices=["track", "artist", "album"]); x.add_argument("--limit", type=int, default=5); x.set_defaults(f=cmd_search)
     x = s.add_parser("artists", help="ids as args or JSON list on stdin"); x.add_argument("ids", nargs="*"); x.set_defaults(f=cmd_artists)
@@ -442,7 +545,11 @@ def main():
     x = s.add_parser("genres", help="MusicBrainz tags for artists in a dump file"); x.add_argument("dump"); x.add_argument("-o", "--output"); x.set_defaults(f=cmd_genres)
     for n, f in (("add", cmd_add), ("remove", cmd_remove)):
         x = s.add_parser(n); x.add_argument("playlist"); x.add_argument("uris", nargs="*"); x.add_argument("--file", help="file with one uri per line"); x.set_defaults(f=f)
-    a = p.parse_args(); a.f(a)
+    a = p.parse_args()
+    try:
+        a.f(a)
+    except RateLimited as e:
+        die(str(e))
 
 
 if __name__ == "__main__":
