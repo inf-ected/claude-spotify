@@ -29,6 +29,7 @@ If `spotify me` fails with "no config" or "not logged in", or `spotify` is not f
 | `spotify playlists` | all playlists the user has: id, name, tracks, `mine` |
 | `spotify dump <ref> [-o file]` | tracks of a playlist; `<ref>` = id, URL, URI or `liked` |
 | `spotify backup <ref>` | dump to `~/.local/share/spotify-cli/backups/` with timestamp |
+| `spotify set <playlist> [--public\|--private] [--name ..] [--description ..]` | change visibility, rename; make public only when the user asks (e.g. to share) |
 | `spotify restore <backupfile>` | put a playlist back to a backup (saves the current state first); confirm with the user before running |
 | `spotify search "<q>" [--type track\|artist\|album] [--limit N]` | catalog search (field filters work: `artist:X track:Y year:1995`) |
 | `spotify artists <id...>` | artist objects (genres are usually empty now, see below) |

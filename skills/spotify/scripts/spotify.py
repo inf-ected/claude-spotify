@@ -409,6 +409,21 @@ def cmd_restore(a):
     out({"ok": True, "playlist": pid, "restored": len(uris), "was": len(cur), "pre_restore_backup": str(pre)})
 
 
+def cmd_set(a):
+    """Change a playlist's visibility, name or description."""
+    pid = playlist_id(a.playlist)
+    body = {}
+    if a.public: body["public"] = True
+    if a.private: body["public"] = False
+    if a.name: body["name"] = a.name
+    if a.description is not None: body["description"] = a.description
+    if not body:
+        die("nothing to change: pass --public, --private, --name or --description")
+    api("PUT", f"/playlists/{pid}", body=body)
+    p = api("GET", f"/playlists/{pid}", {"fields": "id,name,public,external_urls"})
+    out({"id": p["id"], "name": p["name"], "public": p.get("public"), "url": p["external_urls"]["spotify"]})
+
+
 def main():
     p = argparse.ArgumentParser(prog="spotify")
     s = p.add_subparsers(dest="cmd", required=True)
@@ -418,6 +433,7 @@ def main():
     s.add_parser("playlists").set_defaults(f=cmd_playlists)
     x = s.add_parser("dump", help="ref: playlist id/url/uri or 'liked'"); x.add_argument("ref"); x.add_argument("-o", "--output"); x.set_defaults(f=cmd_dump)
     x = s.add_parser("backup"); x.add_argument("ref"); x.set_defaults(f=cmd_backup)
+    x = s.add_parser("set", help="change visibility/name/description"); x.add_argument("playlist"); g = x.add_mutually_exclusive_group(); g.add_argument("--public", action="store_true"); g.add_argument("--private", action="store_true"); x.add_argument("--name"); x.add_argument("--description"); x.set_defaults(f=cmd_set)
     x = s.add_parser("restore", help="restore a playlist from a backup file"); x.add_argument("file"); x.set_defaults(f=cmd_restore)
     x = s.add_parser("search"); x.add_argument("query"); x.add_argument("--type", default="track", choices=["track", "artist", "album"]); x.add_argument("--limit", type=int, default=5); x.set_defaults(f=cmd_search)
     x = s.add_parser("artists", help="ids as args or JSON list on stdin"); x.add_argument("ids", nargs="*"); x.set_defaults(f=cmd_artists)
