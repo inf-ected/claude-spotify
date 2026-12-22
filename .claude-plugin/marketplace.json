@@ -1,6 +1,11 @@
 {
   "name": "claude-spotify",
-  "owner": { "name": "inf-ected" },
+  "owner": {
+    "name": "inf-ected"
+  },
+  "metadata": {
+    "description": "Spotify tools for Claude Code"
+  },
   "plugins": [
     {
       "name": "spotify",
