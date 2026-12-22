@@ -211,6 +211,7 @@ def slim_track(t):
         "artists": [{"id": a.get("id"), "name": a.get("name")} for a in t.get("artists", [])],
         "album": (t.get("album") or {}).get("name"),
         "year": ((t.get("album") or {}).get("release_date") or "")[:4],
+        "release_date": (t.get("album") or {}).get("release_date"),
         "duration_ms": t.get("duration_ms"), "is_local": t.get("is_local", False),
         "is_playable": t.get("is_playable"), "type": t.get("type"),
     }
