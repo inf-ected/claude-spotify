@@ -1,0 +1,11 @@
+{
+  "name": "claude-spotify",
+  "owner": { "name": "inf-ected" },
+  "plugins": [
+    {
+      "name": "spotify",
+      "source": "./",
+      "description": "Spotify playlists for Claude Code: genre split, tidy-up, playlists from a brief."
+    }
+  ]
+}

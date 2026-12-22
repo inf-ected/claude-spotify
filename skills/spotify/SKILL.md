@@ -1,0 +1,74 @@
+---
+name: spotify
+description: Use when the user wants anything done with their Spotify library — tidy or dedupe playlists, split Liked Songs or a big playlist into genre playlists, sort new likes into existing genre playlists, build a new playlist from a brief ("90s guitar, no pop, 2 hours, for the road"), make a "smart shuffle" playlist, or look up what is in a playlist. Also when they ask to set up or log in to Spotify for Claude.
+---
+
+# Spotify
+
+A local CLI, `spotify`, talks to the Spotify Web API for the user. It prints JSON.
+Script: `scripts/spotify.py` next to this file. After setup it is on PATH as `spotify`.
+
+## First run
+
+If `spotify me` fails with "no config" or "not logged in", or `spotify` is not found:
+
+1. The user needs their own Spotify app (free, 5 min). Walk them through it:
+   - https://developer.spotify.com/dashboard → log in with their Spotify account → **Create app**
+   - Redirect URI: `http://127.0.0.1:8888/callback` (exactly; `localhost` is rejected) → **Add**
+   - API: tick **Web API** → agree → **Save** → **Settings** → copy **Client ID**
+   - They must NOT send the Client secret: PKCE does not need it. If they do, tell them to rotate it.
+2. Run `python3 <this skill dir>/scripts/spotify.py setup --client-id <ID>` in the background:
+   it waits up to 5 min for the browser consent. Tell the user to click **Agree**.
+3. Check with `spotify me` and `spotify playlists`.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `spotify me` | profile |
+| `spotify playlists` | all playlists the user has: id, name, tracks, `mine` |
+| `spotify dump <ref> [-o file]` | tracks of a playlist; `<ref>` = id, URL, URI or `liked` |
+| `spotify backup <ref>` | dump to `~/.local/share/spotify-cli/backups/` with timestamp |
+| `spotify search "<q>" [--type track\|artist\|album] [--limit N]` | catalog search (field filters work: `artist:X track:Y year:1995`) |
+| `spotify artists <id...>` | artist objects (genres are usually empty now, see below) |
+| `spotify genres <dumpfile> -o out.json` | MusicBrainz tags per artist; cached, ~1 s per new artist; run in background |
+| `spotify top tracks\|artists [--range short_term\|medium_term\|long_term]` | user's top |
+| `spotify create "<name>" [--description ..] [--public]` | new playlist (private by default) |
+| `spotify add <playlist> <uri...> [--file uris.txt]` | append, in the given order |
+| `spotify remove <playlist> <uri...> [--file uris.txt]` | remove all occurrences |
+
+Keep working files (dumps, plans) in the session scratchpad, not in the repo.
+
+## What the API cannot do (do not try)
+
+- No audio features, no recommendations, no related artists: closed to new apps since Nov 2024.
+- Artist `genres` and `popularity` come back empty for dev-mode apps.
+- Playlists owned by others are read-only. "Deleting" a playlist is only unfollowing: tell the user to delete it in the app.
+
+## Genres
+
+Classify per artist, in this order:
+1. `spotify genres` (MusicBrainz tags).
+2. Your own knowledge of the artist and track.
+3. Web search only for artists still unknown after 1 and 2 — few, not the whole list.
+Mark the confidence; put unknowns in a "check" bucket instead of guessing silently.
+
+## Rules
+
+- **Plan, then confirm, then write.** Before any create/add/remove show the plan: playlist names, track counts, a few example tracks each. Write only after the user says yes to that plan.
+- **Backup first.** `spotify backup <ref>` before changing any existing playlist.
+- **Copy, don't move.** Splitting Liked Songs or a big playlist creates new playlists; the source stays unchanged unless the user explicitly asks to remove from it. Liked Songs is often a deliberate "roulette" — never empty it.
+- New playlists are private unless the user asks otherwise.
+- After writing, verify with `dump` and report the counts and links.
+
+## Workflows
+
+**Split a big list by genre.** dump → genres (background) → classify → propose a grid of 6–15 playlists with counts (merge buckets under ~10 tracks, split ones over ~150) → user edits → create + add → verify. Record the grid (playlist ids and rules) in `~/.local/share/spotify-cli/grids/<source>.json` so new tracks can be sorted later.
+
+**Sort new likes.** Read the grid file, dump liked, take tracks not in any grid playlist, classify, show the plan, add.
+
+**Playlist from a brief.** Ask only what is missing (length, era, vocals or not, languages, what to avoid). Draft a track list from your knowledge (+ the user's top/liked for taste), resolve each with `search` (`artist:"X" track:"Y"`), drop non-matches and report them, check total duration, show, then create.
+
+**Tidy.** Duplicates (same artist + title modulo "Remastered"/"- 2011 Version", or same ISRC-like name/duration), unplayable tracks (`is_playable: false`), tracks in several of the user's playlists. Report first, change only what the user picks.
+
+**Smart shuffle.** New playlist from a source list ordered so adjacent tracks differ in genre and artist (Spotify's own shuffle clusters).
