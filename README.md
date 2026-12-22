@@ -92,6 +92,77 @@ Ask Claude *"show my Spotify playlists"*, or run `spotify playlists` in a termin
 
 ---
 
+## Examples
+
+These are real requests from the first sessions with the plugin, with what Claude did. You can ask in any language.
+
+### Split Liked Songs by genre
+
+> split my Liked Songs into genre playlists
+
+1. Claude reads all your liked tracks (366 in the first test), looks up artist tags in MusicBrainz, and fills the gaps from its own knowledge.
+2. It proposes a grid of playlists, each with a track count and examples:
+
+   | Playlist | Tracks |
+   |---|---|
+   | Neoclassical & Piano | 86 |
+   | String Rock & Covers | 61 |
+   | Epic & Trailer Music | 37 |
+   | Drum & Bass | 35 |
+   | … 8 more | … |
+
+3. It points out what is unclear ("should Apocalyptica go to Strings or Metal?") and waits for your edits.
+4. After your OK, it creates the playlists, checks every track count, and keeps the grid so it can sort future likes.
+
+Liked Songs stays as it is. If you like it as a random mix of everything, you still have it.
+
+### Sort new likes later
+
+> sort my new likes
+
+Claude takes only the tracks that aren't in any genre playlist yet, shows where each one would go, and adds them after your OK.
+
+### Grow a playlist that came out too small
+
+> my Electro Swing playlist is too thin, suggest tracks with the same vibe
+
+Claude drafts about 30 tracks (Parov Stelar, Caravan Palace, Caro Emerald, Diablo Swing Orchestra…). It checks each one in Spotify, drops those it can't find, and tells you which ones they were. It also marks the borderline picks ("Big Bad Voodoo Daddy is swing revival, no electronics: keep it?"). Before adding, it backs up the playlist.
+
+### Fresh releases, using web search
+
+> use web search and make me a drum and bass playlist: new releases and must-have tracks of the last six months. Not long boring mixes, something fun, acid and energetic
+
+1. Claude reads year-end charts and label news.
+2. It finds each track in Spotify and keeps only the ones released in the last six months, plus a few big hits from earlier in the year.
+3. It drops DJ sets and long mixes by duration, and leaves out liquid tracks as too calm.
+4. It shows the list grouped by month, with sources. After your OK, it creates the playlist: 46 tracks, about 3 hours.
+
+### A playlist from a brief
+
+> make a playlist: 90s guitar music, no pop, about two hours, for the road
+
+Claude asks only for what's missing (vocals? languages? anything to avoid?), drafts a track list, checks every track in Spotify and the total length, then shows it to you before creating anything.
+
+### Tidy up
+
+> find duplicates and unplayable tracks in my playlists
+
+Claude only reports what it found (the same song from different albums, remasters, tracks that are greyed out in your country). It removes only what you pick.
+
+### Smart shuffle
+
+> make a shuffled copy of my Liked Songs where neighbouring tracks are never the same genre
+
+Spotify's own shuffle tends to play similar tracks in a row. This one spreads genres and artists apart.
+
+### Undo
+
+> undo the last change to my Electro Swing playlist
+
+Before every edit, Claude saves a copy of the playlist in `~/.local/share/spotify-cli/backups/`, so it can put the old track list back.
+
+---
+
 ## Where your data lives
 
 Nothing personal is stored in this repository.
@@ -124,3 +195,13 @@ Since late 2024, Spotify no longer gives new apps audio features (tempo, energy 
    **Client secret не нужен**, никому его не отправляй.
 3. Скажи Claude: «настрой Spotify, мой Client ID: …». Откроется браузер, нажми **Agree**.
 4. Проверь: «покажи мои плейлисты в Spotify».
+
+**Примеры запросов:**
+
+- «разложи мои любимые треки по жанровым плейлистам»: Claude предложит сетку с количеством треков и создаст плейлисты только после твоего «ок»;
+- «досортируй новые лайки»;
+- «электросвинг получился тощим, предложи треки похожие по вайбу»;
+- «используй веб-поиск и собери плейлист драм-н-бейса: новинки и маст-треки за полгода, без унылых сетов, что-то кислотное и зажигательное»;
+- «собери плейлист: гитарное 90-х, без попсы, часа на два, в дорогу»;
+- «найди дубли и недоступные треки в моих плейлистах»;
+- «откати последнее изменение в плейлисте „Электросвинг“».
