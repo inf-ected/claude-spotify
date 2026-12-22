@@ -22,6 +22,8 @@ You need:
 - **Python 3.9 or newer.** Check with `python3 --version`. No extra packages are needed.
 - **Spotify Premium.** Spotify lets only Premium accounts create developer apps and use the Web API, so a Free account won't work.
 
+Your app will be on Spotify's free **Personal** tier. It works for you and up to 5 people you add in the app's User Management, so each friend should create their own app. Spotify ends a login 6 months after it is made. Claude will then ask you to log in again, which takes one click.
+
 ### Step 1. Install the plugin
 
 In Claude Code, run these two commands:
@@ -89,6 +91,8 @@ Ask Claude *"show my Spotify playlists"*, or run `spotify playlists` in a termin
 | `Address already in use` | Something is using port 8888. Close it and run setup again |
 | `spotify: command not found` | Add `~/.local/bin` to your `PATH`, or ask Claude, which uses the full path |
 | Login page never opened | Copy the link that setup printed into your browser |
+| `login expired or revoked` | Spotify ends a login after 6 months. Run `spotify login` (or ask Claude) and click Agree |
+| `quota exceeded` or `stopped` in output | Spotify's request quota for your developer account has run out. Try again after the time shown, usually within a day |
 
 ---
 
@@ -188,7 +192,7 @@ Since late 2024, Spotify no longer gives new apps audio features (tempo, energy 
 
 Плагин для Claude Code: разложить «Любимые треки» по жанровым плейлистам (копиями, сами «Любимые» не меняются), собрать плейлист по описанию, найти дубли и мёртвые треки. Перед любым изменением Claude показывает план и ждёт твоего «ок».
 
-**Нужно:** Claude Code на своём компьютере, Python 3.9+ и **Spotify Premium** (с бесплатным аккаунтом Spotify не даёт создать приложение и пользоваться API).
+**Нужно:** Claude Code на своём компьютере, Python 3.9+ и **Spotify Premium** (с бесплатным аккаунтом Spotify не даёт создать приложение и пользоваться API). Приложение будет на бесплатном уровне Personal: им пользуешься ты и до 5 человек, которых ты добавишь в User Management. Поэтому друзьям лучше создать каждому своё. Вход действует 6 месяцев, потом Claude попросит войти заново.
 
 **Установка:**
 

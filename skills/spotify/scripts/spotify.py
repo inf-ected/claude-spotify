@@ -45,6 +45,9 @@ def save_private(path, obj):
 
 
 # ---------------- auth ----------------
+REFRESH_LIFETIME = 182 * 86400  # Spotify: refresh tokens expire 6 months after login
+
+
 def token_request(data):
     req = urllib.request.Request(
         "https://accounts.spotify.com/api/token",
@@ -54,7 +57,10 @@ def token_request(data):
         with urllib.request.urlopen(req, timeout=30) as r:
             tok = json.load(r)
     except urllib.error.HTTPError as e:
-        die(f"token error {e.code}: {e.read().decode(errors='replace')}")
+        body = e.read().decode(errors="replace")
+        if data.get("grant_type") == "refresh_token" and "invalid_grant" in body:
+            die("login expired or revoked (Spotify ends a login 6 months after it was made): run `spotify login`")
+        die(f"token error {e.code}: {body}")
     tok["expires_at"] = int(time.time()) + int(tok.get("expires_in", 3600)) - 60
     return tok
 
@@ -106,6 +112,7 @@ def cmd_login(args):
         "grant_type": "authorization_code", "code": result["code"],
         "redirect_uri": REDIRECT, "client_id": conf["client_id"],
         "code_verifier": verifier})
+    tok["authorized_at"] = int(time.time())
     save_private(TOKEN_FILE, tok)
     out({"ok": True, "scope": tok.get("scope")})
 
@@ -140,6 +147,8 @@ def access_token():
                              "refresh_token": tok["refresh_token"],
                              "client_id": conf["client_id"]})
         new.setdefault("refresh_token", tok["refresh_token"])
+        if "authorized_at" in tok:  # refreshing does not extend the 6-month login
+            new["authorized_at"] = tok["authorized_at"]
         save_private(TOKEN_FILE, new)
         tok = new
     return tok["access_token"]
@@ -150,11 +159,19 @@ class RateLimited(Exception):
     pass
 
 
+def _reason(body):
+    try:
+        return json.loads(body).get("error", {}).get("reason")
+    except (ValueError, AttributeError):
+        return None
+
+
 def api(method, path, params=None, body=None, raw_errors=False):
     url = path if path.startswith("http") else API + path
     if params:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
     data = json.dumps(body).encode() if body is not None else None
+    rate_retries = 0
     for attempt in range(6):
         req = urllib.request.Request(url, data=data, method=method, headers={
             "Authorization": f"Bearer {access_token()}",
@@ -165,12 +182,17 @@ def api(method, path, params=None, body=None, raw_errors=False):
                 return json.loads(txt) if txt else {}
         except urllib.error.HTTPError as e:
             if e.code == 429:
+                # Two kinds: QUOTA_EXCEEDED (account-wide quota, wait can be ~a day,
+                # never retry) and a plain rate limit (burst; short wait, retry <=3).
                 wait = int(e.headers.get("Retry-After", "5"))
-                if wait > 120:  # dev-mode apps can get day-long bans per endpoint
-                    msg = f"rate limited on {path.split('?')[0]} for {wait // 3600}h{wait % 3600 // 60:02d}m"
+                quota = _reason(e.read().decode(errors="replace")) == "QUOTA_EXCEEDED"
+                if quota or wait > 120 or rate_retries >= 3:
+                    kind = "quota exceeded" if quota else "rate limited"
+                    msg = f"{kind} on {path.split('?')[0]}, retry after {wait // 3600}h{wait % 3600 // 60:02d}m"
                     if raw_errors:
                         raise RuntimeError("429 " + msg)
                     raise RateLimited(msg)
+                rate_retries += 1
                 print(f"rate limited, sleep {wait}s", file=sys.stderr)
                 time.sleep(wait + 1); continue
             if e.code >= 500 and attempt < 3:
@@ -243,7 +265,16 @@ def fetch_items(ref):
 # ---------------- commands ----------------
 def cmd_me(a):
     m = api("GET", "/me")
-    out({k: m.get(k) for k in ("id", "display_name", "country", "product")})
+    res = {k: m.get(k) for k in ("id", "account_id", "display_name")}
+    tok = json.loads(TOKEN_FILE.read_text())
+    if "authorized_at" in tok:
+        end = tok["authorized_at"] + REFRESH_LIFETIME
+        res["login_expires"] = datetime.fromtimestamp(end).strftime("%Y-%m-%d")
+        if end - time.time() < 14 * 86400:
+            res["warning"] = "login expires within 2 weeks: run `spotify login`"
+    else:
+        res["login_expires"] = "unknown (login made before this was tracked; ~6 months after it)"
+    out(res)
 
 
 def cmd_playlists(a):
