@@ -159,7 +159,7 @@ Spotify's own shuffle tends to play similar tracks in a row. This one spreads ge
 
 > undo the last change to my Electro Swing playlist
 
-Before every edit, Claude saves a copy of the playlist in `~/.local/share/spotify-cli/backups/`, so it can put the old track list back.
+Before every edit, Claude saves a copy of the playlist in `~/.local/share/spotify-cli/backups/`, and `spotify restore` puts that track list back. The state before the restore is saved too, so an undo can be undone. Liked Songs is never changed, so it never needs restoring.
 
 ---
 

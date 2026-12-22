@@ -388,6 +388,27 @@ def cmd_genres(a):
     out({"artists": len(res), "with_tags": tagged, "file": a.output or None})
 
 
+def cmd_restore(a):
+    """Put a playlist back to the track list saved by `backup` (backs up the current state first)."""
+    snap = json.loads(Path(a.file).read_text())
+    pid = (snap.get("meta") or {}).get("id")
+    if not pid:
+        die("backup has no playlist id (Liked Songs cannot be restored this way)")
+    cur = fetch_items(pid)
+    d = DATA_DIR / "backups"; d.mkdir(parents=True, exist_ok=True)
+    pre = d / f"{pid}_{datetime.now().strftime('%Y%m%d-%H%M%S')}_before-restore.json"
+    pre.write_text(json.dumps({"meta": snap["meta"], "items": cur}, ensure_ascii=False, indent=2))
+    path = playlist_items_path(pid)
+    key = "items" if path.endswith("/items") else "tracks"
+    cur_uris = list(dict.fromkeys(t["uri"] for t in cur if t.get("uri")))
+    for i in range(0, len(cur_uris), 100):
+        api("DELETE", path, body={key: [{"uri": u} for u in cur_uris[i:i + 100]]})
+    uris = [t["uri"] for t in snap["items"] if t.get("uri") and not t.get("is_local")]
+    for i in range(0, len(uris), 100):
+        api("POST", path, body={"uris": uris[i:i + 100]})
+    out({"ok": True, "playlist": pid, "restored": len(uris), "was": len(cur), "pre_restore_backup": str(pre)})
+
+
 def main():
     p = argparse.ArgumentParser(prog="spotify")
     s = p.add_subparsers(dest="cmd", required=True)
@@ -397,6 +418,7 @@ def main():
     s.add_parser("playlists").set_defaults(f=cmd_playlists)
     x = s.add_parser("dump", help="ref: playlist id/url/uri or 'liked'"); x.add_argument("ref"); x.add_argument("-o", "--output"); x.set_defaults(f=cmd_dump)
     x = s.add_parser("backup"); x.add_argument("ref"); x.set_defaults(f=cmd_backup)
+    x = s.add_parser("restore", help="restore a playlist from a backup file"); x.add_argument("file"); x.set_defaults(f=cmd_restore)
     x = s.add_parser("search"); x.add_argument("query"); x.add_argument("--type", default="track", choices=["track", "artist", "album"]); x.add_argument("--limit", type=int, default=5); x.set_defaults(f=cmd_search)
     x = s.add_parser("artists", help="ids as args or JSON list on stdin"); x.add_argument("ids", nargs="*"); x.set_defaults(f=cmd_artists)
     x = s.add_parser("top"); x.add_argument("type", choices=["tracks", "artists"]); x.add_argument("--range", default="medium_term", choices=["short_term", "medium_term", "long_term"]); x.set_defaults(f=cmd_top)
