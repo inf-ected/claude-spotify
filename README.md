@@ -1,64 +1,124 @@
 # claude-spotify
 
-A Claude Code plugin that lets Claude work with your Spotify library:
+A [Claude Code](https://claude.com/claude-code) plugin that lets Claude work with your Spotify library. Ask in plain words:
 
-- split Liked Songs (or any big playlist) into genre playlists — as copies, the source stays intact;
-- sort new likes into those playlists later;
-- build a playlist from a brief: *"90s guitar music, no pop, two hours, for the road"*;
-- find duplicates and unplayable tracks;
-- "smart shuffle": a playlist where neighbouring tracks differ in genre.
+- *"split my Liked Songs into playlists by genre"*: the playlists are made as copies, Liked Songs stays as it is;
+- *"sort my new likes"*: new tracks go into the genre playlists made before;
+- *"make a playlist: 90s guitar music, no pop, two hours, for the road"*;
+- *"add more tracks like these to my Electro Swing playlist"*;
+- *"find duplicates and dead tracks in my playlists"*.
 
-Claude always shows the plan and waits for your OK before changing anything, and backs up a playlist before editing it.
+Before Claude changes anything, it shows you the plan and waits for your OK. It also backs up a playlist before editing it.
 
 Not affiliated with Spotify.
 
-## Requirements
+---
 
-- [Claude Code](https://claude.com/claude-code) on your own computer (Linux, macOS, Windows/WSL)
-- Python 3.9+ (no packages needed)
-- A Spotify account
+## Installation
 
-## Install
+You need:
 
-In Claude Code:
+- **Claude Code** on your own computer (Linux, macOS, or Windows with WSL). The claude.ai web chat won't work, because logging in uses a browser on your machine.
+- **Python 3.9 or newer.** Check with `python3 --version`. No extra packages are needed.
+- **A Spotify account.** Free or Premium.
+
+### Step 1. Install the plugin
+
+In Claude Code, run these two commands:
 
 ```
 /plugin marketplace add inf-ected/claude-spotify
 /plugin install spotify@claude-spotify
 ```
 
-Then just ask: *"set up Spotify"*. Claude walks you through the steps below.
+If Claude Code asks, run `/reload-plugins` (or restart it).
 
-## Your own Spotify app (5 minutes, free)
+### Step 2. Create your own Spotify app (free, about 5 minutes)
 
-Each user registers their own app — keys are not shared.
+Each person uses their own app, and keys are never shared.
 
-1. Open https://developer.spotify.com/dashboard and log in with your Spotify account.
-2. **Create app**. Name and description: anything.
-3. **Redirect URIs**: `http://127.0.0.1:8888/callback` → **Add**. (Exactly this; `localhost` is not accepted.)
-4. Tick **Web API**, accept the terms, **Save**.
-5. Open the app → **Settings** → copy the **Client ID** and give it to Claude.
-   You do **not** need the Client secret — don't share it.
+1. Go to **https://developer.spotify.com/dashboard** and log in with your normal Spotify account. Accept the developer terms if asked.
+2. Click **Create app** and fill in:
+   - **App name** and **App description**: anything, e.g. `claude-spotify`;
+   - **Redirect URIs**: `http://127.0.0.1:8888/callback`, then click **Add**.
+     Type it exactly like this. Spotify does not accept `localhost`.
+   - **Which API/SDKs**: tick **Web API**.
+3. Tick the terms checkbox and click **Save**.
+4. Open your new app, go to **Settings**, and copy the **Client ID** (32 letters and digits).
 
-Claude then runs `spotify setup`, your browser opens, you click **Agree**. Done.
+You do **not** need the **Client secret**. Don't paste it anywhere. If you have already shared it, click **Rotate** to replace it.
 
-To revoke access later: Spotify account settings → **Manage apps**.
+### Step 3. Connect Claude to Spotify
 
-## Where your data lives
+In Claude Code, say:
 
-Nothing personal is stored in this repo.
+> set up Spotify, my Client ID is `<your Client ID>`
 
-| What | Where |
+Claude runs `spotify setup`, and your browser opens a Spotify page. Click **Agree**, and you'll see *"Готово, можно закрыть вкладку"* ("Done, you can close the tab").
+
+You can also do it yourself in a terminal:
+
+```
+python3 ~/.claude/plugins/cache/claude-spotify/spotify/*/skills/spotify/scripts/spotify.py setup --client-id <your Client ID>
+```
+
+Setup also puts a `spotify` command into `~/.local/bin`.
+
+### Step 4. Check it
+
+Ask Claude *"show my Spotify playlists"*, or run `spotify playlists` in a terminal.
+
+### Updating
+
+```
+/plugin marketplace update claude-spotify
+```
+
+### Removing
+
+1. Run `/plugin uninstall spotify@claude-spotify`.
+2. Delete `~/.config/spotify-cli`, `~/.local/share/spotify-cli` and `~/.local/bin/spotify`.
+3. Revoke access in your Spotify account under **Account → Manage apps**.
+
+### Troubleshooting
+
+| Problem | Fix |
 |---|---|
-| Client ID, login token | `~/.config/spotify-cli/` (mode 600) |
-| playlist backups, genre cache, genre grids | `~/.local/share/spotify-cli/` |
-
-## Limits of the Spotify API
-
-Since late 2024 Spotify no longer gives new apps audio features (tempo, energy…), recommendations or related artists, and artist genres come back empty. Genres are taken from [MusicBrainz](https://musicbrainz.org) tags plus Claude's own knowledge, and web search for the rest. You can only edit playlists you own.
+| `INVALID_CLIENT` in the browser | Wrong Client ID: copy it again from the app's **Settings** |
+| `INVALID_CLIENT: Invalid redirect URI` | The redirect URI in the app must be exactly `http://127.0.0.1:8888/callback` |
+| `Address already in use` | Something is using port 8888. Close it and run setup again |
+| `spotify: command not found` | Add `~/.local/bin` to your `PATH`, or ask Claude, which uses the full path |
+| Login page never opened | Copy the link that setup printed into your browser |
 
 ---
 
-## По-русски коротко
+## Where your data lives
 
-Плагин для Claude Code: разобрать «Любимые треки» по жанровым плейлистам (копиями, оригинал не трогается), собрать плейлист по описанию, найти дубли. Установка — две команды выше, потом скажи Claude «настрой Spotify». Нужно своё приложение в Spotify Developer Dashboard (бесплатно, 5 минут, шаги выше): Claude нужен только **Client ID**, секрет не нужен и его не надо никому отправлять.
+Nothing personal is stored in this repository.
+
+| What | Where |
+|---|---|
+| Client ID and login token | `~/.config/spotify-cli/` (readable only by you) |
+| Playlist backups, genre cache, genre grids | `~/.local/share/spotify-cli/` |
+
+## Limits of the Spotify API
+
+Since late 2024, Spotify no longer gives new apps audio features (tempo, energy and so on), recommendations or related artists, and artist genres come back empty. So genres come from [MusicBrainz](https://musicbrainz.org) tags, Claude's own knowledge, and web search for the rest. Claude can only edit playlists you own. Playlists made by others are read-only.
+
+---
+
+## По-русски
+
+Плагин для Claude Code: разложить «Любимые треки» по жанровым плейлистам (копиями, сами «Любимые» не меняются), собрать плейлист по описанию, найти дубли и мёртвые треки. Перед любым изменением Claude показывает план и ждёт твоего «ок».
+
+**Установка:**
+
+1. В Claude Code выполни:
+   ```
+   /plugin marketplace add inf-ected/claude-spotify
+   /plugin install spotify@claude-spotify
+   ```
+2. Создай своё приложение на **https://developer.spotify.com/dashboard**: войди своим Spotify-аккаунтом и нажми **Create app**. Укажи Redirect URI `http://127.0.0.1:8888/callback` (именно `127.0.0.1`, не `localhost`), отметь **Web API** и нажми **Save**. Затем в **Settings** скопируй **Client ID**.
+   **Client secret не нужен**, никому его не отправляй.
+3. Скажи Claude: «настрой Spotify, мой Client ID: …». Откроется браузер, нажми **Agree**.
+4. Проверь: «покажи мои плейлисты в Spotify».
